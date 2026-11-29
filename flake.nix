@@ -30,7 +30,7 @@
 
             nativeBuildInputs = with pkgs; [
               nodejs_24
-              pnpm
+              pnpm_12
               pnpmConfigHook
             ];
 
@@ -41,7 +41,7 @@
                 src
                 ;
               fetcherVersion = 4;
-              hash = "sha256-kIbg/PJqztFTnTE6R8o65xXhakRdq9amYfpfNgOuhAw=";
+              hash = "sha256-CBAaRNFNPo5JTk4qV+EWxTjMzXB5BT46TaEBFql3tRw=";
             };
 
             buildPhase = ''
@@ -91,7 +91,7 @@
               govulncheck
               grype
               nodejs_24
-              pnpm
+              pnpm_12
             ];
           };
         };
