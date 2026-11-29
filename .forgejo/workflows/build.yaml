@@ -9,5 +9,7 @@ jobs:
         name: Build
       - uses: ./.forgejo/actions/scan
         name: Scan
+      - uses: ./.forgejo/actions/security
+        name: Security
       - uses: ./.forgejo/actions/test
         name: Test

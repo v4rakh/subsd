@@ -13,7 +13,7 @@ DIST               := ./web/dist
 
 LDFLAGS   := -ldflags "-s -w"
 
-.PHONY: build build-frontend build-server build-all build-server-all build-server-freebsd-amd64 build-server-freebsd-arm64 build-server-darwin-amd64 build-server-darwin-arm64 build-server-linux-amd64 build-server-linux-arm64 clean dependencies dependencies-frontend dependencies-server checkstyle checkstyle-server checkstyle-frontend checkstyle-fix checkstyle-server-fix checkstyle-frontend-fix scan test test-server test-frontend
+.PHONY: build build-frontend build-server build-all build-server-all build-server-freebsd-amd64 build-server-freebsd-arm64 build-server-darwin-amd64 build-server-darwin-arm64 build-server-linux-amd64 build-server-linux-arm64 clean dependencies dependencies-frontend dependencies-server checkstyle checkstyle-server checkstyle-frontend checkstyle-fix checkstyle-server-fix checkstyle-frontend-fix scan security security-server security-web test test-server test-frontend
 
 build: build-frontend build-server
 
@@ -77,6 +77,14 @@ checkstyle-frontend-fix:
 scan:
 	@NO_COLOR=1 $(GRYPE) -v -o table --file bin/grype.txt --fail-on critical bin/ || true
 	@cat ./bin/grype.txt
+
+security: security-server security-web
+
+security-server:
+	govulncheck ./...
+
+security-web:
+	cd $(FRONTEND_DIR) && $(PNPM) audit --audit-level=high
 
 clean:
 	rm -rf $(BINDIR)

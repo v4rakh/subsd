@@ -65,6 +65,7 @@
             pname = "subsd";
             inherit version;
             src = ./.;
+            go = pkgs.go_1_26;
             doCheck = false;
             vendorHash = "sha256-+CLtivGq5yZBjE/yWRc/zUADvEtBvM7LfXMCbo0GdGI=";
             ldflags = [
@@ -85,8 +86,9 @@
             packages = with pkgs; [
               git-cliff
               gnumake
-              go
+              go_1_26
               golangci-lint
+              govulncheck
               grype
               nodejs_24
               pnpm
