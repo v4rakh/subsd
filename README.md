@@ -60,7 +60,7 @@ see [module.nix](./nix/module.nix).
 subsd --subsonic-host <url> ----subsonic-user <username> ----subsonic-pass <password> [options]
 ```
 
-Once started, open the web UI in a browser (default: `http://<host>:8080`) to browse your library and control playback.
+Once started, open the web UI in a browser (default: `http://localhost:8080`; set `--addr 0.0.0.0:8080` to reach it from other machines) to browse your library and control playback.
 Music streams from your Subsonic server to the machine running subsd and plays through its local audio device.
 
 All flags can also be set via environment variables (shown in the tables below) with a `SUBSD_` prefix.
@@ -79,7 +79,7 @@ All flags can also be set via environment variables (shown in the tables below) 
 
 | Flag             | Environment          | Default              | Description                                                                                        |
 |------------------|----------------------|----------------------|----------------------------------------------------------------------------------------------------|
-| `--addr`         | `SUBSD_ADDR`         | `:8080`              | Address the web UI listens on                                                                      |
+| `--addr`         | `SUBSD_ADDR`         | `127.0.0.1:8080`     | Address the web UI listens on; use `0.0.0.0:8080` for access from other machines                   |
 | `--log-level`    | `SUBSD_LOG_LEVEL`    | `info`               | Log verbosity: `debug`, `info`, `warn`, or `error`                                                 |
 | `--read-timeout` | `SUBSD_READ_TIMEOUT` | `60s`                | HTTP server read timeout                                                                           |
 | `--mode`         | `SUBSD_MODE`         | `full`               | Operating mode: `full` (API + frontend), `daemon` (API only), `frontend` (UI only), or `satellite` |
@@ -142,7 +142,7 @@ optional and independent — use neither, either, or both.
 
 | Flag                                   | Environment                                | Default      | Description                                                                                      |
 |----------------------------------------|--------------------------------------------|--------------|--------------------------------------------------------------------------------------------------|
-| `--grpc-addr`                          | `SUBSD_GRPC_ADDR`                          | `:9090`      | gRPC listen address (daemon/full) or dial address (satellite)                                    |
+| `--grpc-addr`                          | `SUBSD_GRPC_ADDR`                          | `127.0.0.1:9090` | gRPC listen address (daemon/full; use `0.0.0.0:9090` for remote satellites) or dial address (satellite) |
 | `--grpc-tls-cert`                      | `SUBSD_GRPC_TLS_CERT`                      | —            | TLS certificate for the gRPC server (daemon/full modes)                                          |
 | `--grpc-tls-key`                       | `SUBSD_GRPC_TLS_KEY`                       | —            | TLS private key for the gRPC server (daemon/full modes)                                          |
 | `--grpc-tls`                           | `SUBSD_GRPC_TLS`                           | `false`      | Dial gRPC with TLS using system root CAs (satellite mode)                                        |

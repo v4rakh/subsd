@@ -152,7 +152,7 @@ var commonFlags = []cli.Flag{
 	&cli.StringFlag{
 		Name:    flagAddr,
 		Usage:   "Address for the web UI to listen on",
-		Value:   ":8080",
+		Value:   "127.0.0.1:8080",
 		Sources: cli.EnvVars(envAddr),
 	},
 	&cli.StringFlag{
@@ -269,7 +269,7 @@ var serveFlags = slices.Concat(commonFlags, []cli.Flag{
 	&cli.StringFlag{
 		Name:    flagGRPCAddr,
 		Usage:   "Address for the satellite gRPC server to listen on (daemon mode) or dial (satellite mode)",
-		Value:   ":9090",
+		Value:   "127.0.0.1:9090",
 		Sources: cli.EnvVars(envGRPCAddr),
 	},
 	&cli.StringFlag{
