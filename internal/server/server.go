@@ -1072,6 +1072,7 @@ func (s *Server) handleCoverArt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp, err := s.httpClient.Do(req) //nolint:gosec
+	err = subsonic.RedactURLError(err)
 	if err != nil {
 		s.errorf(w, http.StatusBadGateway, "cover art: %v", err)
 		return

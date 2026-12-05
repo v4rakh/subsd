@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -384,6 +385,7 @@ func (c *Client) get(ctx context.Context, endpoint string, params url.Values) (*
 		return nil, fmt.Errorf("subsonic: build request: %w", err)
 	}
 	resp, err := c.httpClient.Do(req)
+	err = RedactURLError(err)
 	if err != nil {
 		log.Error().Err(err).Str("endpoint", endpoint).Msg("subsonic: request failed")
 		return nil, fmt.Errorf("subsonic: request failed: %w", err)
@@ -408,4 +410,16 @@ func (c *Client) get(ctx context.Context, endpoint string, params url.Values) (*
 		return nil, err
 	}
 	return &sr, nil
+}
+
+// RedactURLError drops the query, which carries credentials, from a *url.Error.
+func RedactURLError(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		if u, perr := url.Parse(ue.URL); perr == nil {
+			u.RawQuery = ""
+			ue.URL = u.String()
+		}
+	}
+	return err
 }

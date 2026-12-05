@@ -334,6 +334,9 @@ func TestHTTPError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for failed HTTP request")
 	}
+	if strings.Contains(err.Error(), "t=") || strings.Contains(err.Error(), "s=") {
+		t.Errorf("credentials in error: %v", err)
+	}
 }
 
 func TestDecodeError(t *testing.T) {

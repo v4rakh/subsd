@@ -109,7 +109,7 @@ func (b *MPVBackend) PlayURL(t Track, position float64) {
 	b.mu.Unlock()
 	b.ipc().Set("replaygain", mode) //nolint:errcheck,gosec
 	if _, err := b.ipc().Command("loadfile", t.StreamURL, "replace"); err != nil {
-		log.Error().Err(err).Str("url", t.StreamURL).Msg("player/mpv: loadfile failed")
+		log.Error().Err(err).Str("id", t.ID).Msg("player/mpv: loadfile failed")
 	}
 }
 
