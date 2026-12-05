@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -240,6 +241,15 @@ func (b *MPVBackend) GetAudioDevice() string {
 
 // SetAudioDevice switches mpv's audio output to the named device.
 func (b *MPVBackend) SetAudioDevice(name string) error {
+	// Only devices mpv lists: arbitrary strings can select other outputs,
+	// e.g. an ALSA file plugin writing to any path.
+	devices, err := b.GetAudioDevices()
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(devices, func(d AudioDevice) bool { return d.Name == name }) {
+		return fmt.Errorf("player: unknown audio device %q", name)
+	}
 	if err := b.ipc().Set("audio-device", name); err != nil {
 		return err
 	}
