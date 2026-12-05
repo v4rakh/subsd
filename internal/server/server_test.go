@@ -1385,3 +1385,15 @@ func TestLogin_ThrottlesFailures(t *testing.T) {
 		t.Fatalf("got %d, want 429 even for the right token", code)
 	}
 }
+
+func TestCORS_Preflight_AllowsPut(t *testing.T) {
+	srv := newCORSServer(t, "https://ui.example.com")
+	r := newRequest(http.MethodOptions, "/api/v1/playlist/1", nil)
+	r.Header.Set("Origin", "https://ui.example.com")
+	r.Header.Set("Access-Control-Request-Method", "PUT")
+	w := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(w, r)
+	if got := w.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(got, "PUT") {
+		t.Errorf("Allow-Methods %q lacks PUT", got)
+	}
+}
