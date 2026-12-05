@@ -35,6 +35,6 @@ result/**
 # Changelogs
 CHANGELOG.md
 
-# AI
-.claude/
-CLAUDE.md
+### AI ###
+.claude/*local*
+.agents/
