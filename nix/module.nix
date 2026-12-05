@@ -373,6 +373,17 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    warnings =
+      map
+        (opt: "services.subsd.${opt} is stored world-readable in the Nix store; use ${opt}File instead.")
+        (
+          lib.filter (opt: cfg.${opt} != null) [
+            "subsonicPassword"
+            "token"
+            "grpcToken"
+          ]
+        );
+
     assertions =
       let
         noSubsonic = cfg.mode == "frontend" || cfg.mode == "satellite";
