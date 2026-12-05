@@ -517,6 +517,10 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 		reg.Register(inProc)
 
 		if ps, err := persistence.Load(dataDir); err == nil {
+			// Re-sign URLs: persisted ones may carry old or plaintext credentials.
+			for i := range ps.Queue {
+				ps.Queue[i].StreamURL = subClient.StreamURL(ps.Queue[i].ID)
+			}
 			pl.RestoreState(ps.Queue, ps.CurrentIdx, ps.Volume, ps.Shuffle, ps.Repeat, ps.Position, ps.ReplayGain)
 			if ps.AudioDevice != "" {
 				if err := pl.SetAudioDevice(ps.AudioDevice); err != nil {

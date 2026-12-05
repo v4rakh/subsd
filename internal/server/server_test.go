@@ -461,6 +461,19 @@ func TestHandleState(t *testing.T) {
 	}
 }
 
+func TestHandleState_HidesStreamURL(t *testing.T) {
+	srv, fp, _ := newTestServer(t)
+	fp.state = player.State{Queue: []player.Track{{ID: "1", StreamURL: "http://x/rest/stream?t=secret"}}}
+	w := doRequest(srv.Handler(), http.MethodGet, "/api/v1/state", "")
+	assertOK(t, w)
+	if strings.Contains(w.Body.String(), "secret") {
+		t.Errorf("stream URL leaked: %s", w.Body)
+	}
+	if fp.state.Queue[0].StreamURL == "" {
+		t.Error("player state was mutated")
+	}
+}
+
 func TestHandlePlayPause(t *testing.T) {
 	srv, fp, _ := newTestServer(t)
 	w := doRequest(srv.Handler(), http.MethodPost, "/api/v1/playpause", "")

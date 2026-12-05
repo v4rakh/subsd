@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -133,6 +134,15 @@ type wsPlayerMsg struct {
 	V    int    `json:"v"`
 	Type string `json:"type"`
 	player.State
+}
+
+// publicState returns st without stream URLs, which carry Subsonic credentials.
+func publicState(st player.State) player.State {
+	st.Queue = slices.Clone(st.Queue)
+	for i := range st.Queue {
+		st.Queue[i].StreamURL = ""
+	}
+	return st
 }
 
 // Mode controls which subsystems the server activates.
@@ -505,7 +515,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	// Send full state immediately so the new client is in sync. This write
 	// and any concurrent broadcast both go through wc.send, which holds
 	// wc.mu, so they cannot interleave on the connection.
-	if data, err := json.Marshal(wsPlayerMsg{V: 1, Type: "state", State: s.player.GetState()}); err == nil {
+	if data, err := json.Marshal(wsPlayerMsg{V: 1, Type: "state", State: publicState(s.player.GetState())}); err == nil {
 		if err := wc.send(data); err != nil {
 			log.Debug().Err(err).Msg("server: ws initial send failed")
 			s.mu.Lock()
@@ -541,7 +551,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) broadcast(state player.State) {
-	data, _ := json.Marshal(wsPlayerMsg{V: 1, Type: "state", State: state})
+	data, _ := json.Marshal(wsPlayerMsg{V: 1, Type: "state", State: publicState(state)})
 	s.broadcastRaw(data)
 }
 
@@ -610,7 +620,9 @@ func (s *Server) handleClearQueue(w http.ResponseWriter, _ *http.Request) {
 	s.player.ClearQueue()
 	s.ok(w)
 }
-func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) { s.json(w, s.player.GetState()) }
+func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) {
+	s.json(w, publicState(s.player.GetState()))
+}
 
 func (s *Server) handleSeek(w http.ResponseWriter, r *http.Request) {
 	var body struct {
