@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -1232,7 +1233,11 @@ func (s *Server) handleSatelliteSetDevice(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err := s.registry.SetActiveDevice(name, body.Device); err != nil {
-		s.errorf(w, http.StatusNotFound, "%v", err)
+		status := http.StatusNotFound
+		if errors.Is(err, satellite.ErrUnknownDevice) {
+			status = http.StatusBadRequest
+		}
+		s.errorf(w, status, "%v", err)
 		return
 	}
 	s.ok(w)

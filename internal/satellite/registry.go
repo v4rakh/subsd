@@ -2,6 +2,8 @@ package satellite
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -266,8 +268,17 @@ func (r *Registry) SetActiveDevice(satName, device string) error {
 	if !ok {
 		return errors.New("satellite not found: " + satName)
 	}
+	// The satellite checks too; this gives callers an error instead of a
+	// silent no-op. An empty list means none reported yet, so defer to it.
+	if devs := s.Devices(); len(devs) > 0 && !slices.ContainsFunc(devs, func(d AudioDevice) bool { return d.ID == device }) {
+		return fmt.Errorf("%w: %q", ErrUnknownDevice, device)
+	}
 	return s.Send(Command{Type: CmdSetAudioDevice, Device: device})
 }
+
+// ErrUnknownDevice is returned by [Registry.SetActiveDevice] for a device the
+// satellite did not report.
+var ErrUnknownDevice = errors.New("unknown audio device")
 
 // RefreshDevices asks the satellite to re-report its device list.
 // For in-process satellites this is a no-op (devices are always current).
