@@ -166,16 +166,26 @@ func (g *GRPCServer) Connect(stream satellitepb.SatelliteService_ConnectServer) 
 	go rs.sendLoop()
 
 	// Read upstream messages (state, heartbeat, devices, track-end).
-	for {
-		msg, err := stream.Recv()
-		if err == io.EOF {
-			break
+	recvDone := make(chan struct{})
+	go func() {
+		defer close(recvDone)
+		for {
+			msg, err := stream.Recv()
+			if err == io.EOF {
+				return
+			}
+			if err != nil {
+				log.Debug().Str("name", name).Err(err).Msg("satellite gRPC: recv error")
+				return
+			}
+			rs.handleUpstream(msg)
 		}
-		if err != nil {
-			log.Debug().Str("name", name).Err(err).Msg("satellite gRPC: recv error")
-			break
-		}
-		rs.handleUpstream(msg)
+	}()
+	// Returning cancels the stream, so a closed satellite (e.g. heartbeat
+	// timeout) is really dropped instead of lingering while TCP stays up.
+	select {
+	case <-recvDone:
+	case <-rs.closeCh:
 	}
 
 	log.Info().Str("name", name).Msg("satellite gRPC: disconnected")
