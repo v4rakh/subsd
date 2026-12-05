@@ -106,3 +106,22 @@ func TestTTL_Concurrent(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestTTLMax_Bounded(t *testing.T) {
+	c := cache.NewTTLMax[int, int](time.Minute, 2)
+	for i := range 10 {
+		c.Set(i, i)
+	}
+	hits := 0
+	for i := range 10 {
+		if _, ok := c.Get(i); ok {
+			hits++
+		}
+	}
+	if hits != 2 {
+		t.Fatalf("got %d entries, want 2", hits)
+	}
+	if _, ok := c.Get(9); !ok {
+		t.Fatal("newest entry evicted")
+	}
+}

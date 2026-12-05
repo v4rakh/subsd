@@ -35,9 +35,10 @@ type entry[V any] struct {
 //
 // The zero value is not usable; construct with [NewTTL].
 type TTL[K comparable, V any] struct {
-	mu    sync.RWMutex
-	items map[K]entry[V]
-	ttl   time.Duration
+	mu         sync.RWMutex
+	items      map[K]entry[V]
+	ttl        time.Duration
+	maxEntries int // 0 = unbounded
 }
 
 // NewTTL returns a [Cache] that evicts entries after ttl has elapsed since
@@ -47,6 +48,14 @@ func NewTTL[K comparable, V any](ttl time.Duration) *TTL[K, V] {
 		items: make(map[K]entry[V]),
 		ttl:   ttl,
 	}
+}
+
+// NewTTLMax is like [NewTTL] but holds at most maxEntries entries, evicting a random
+// one when full.
+func NewTTLMax[K comparable, V any](ttl time.Duration, maxEntries int) *TTL[K, V] {
+	c := NewTTL[K, V](ttl)
+	c.maxEntries = maxEntries
+	return c
 }
 
 // Get returns the cached value for key and true, or the zero value and false
@@ -66,6 +75,12 @@ func (c *TTL[K, V]) Get(key K) (V, bool) {
 func (c *TTL[K, V]) Set(key K, value V) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if _, ok := c.items[key]; !ok && c.maxEntries > 0 && len(c.items) >= c.maxEntries {
+		for k := range c.items { // random eviction via map order
+			delete(c.items, k)
+			break
+		}
+	}
 	c.items[key] = entry[V]{value: value, expiry: time.Now().Add(c.ttl)}
 }
 

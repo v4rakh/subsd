@@ -1329,3 +1329,19 @@ func TestHandleSettings_LyricsEnabled(t *testing.T) {
 		t.Error("expected lyricsEnabled=true")
 	}
 }
+
+func TestHandleCoverArt_RejectsNonImage(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte("<script>alert(1)</script>")) //nolint:errcheck
+	}))
+	t.Cleanup(upstream.Close)
+
+	srv, _, fs := newTestServer(t)
+	fs.coverArtURL = upstream.URL
+	w := doRequest(srv.Handler(), http.MethodGet, "/api/v1/coverart/x", "")
+	assertStatus(t, w, http.StatusBadGateway)
+	if strings.Contains(w.Body.String(), "<script>") {
+		t.Errorf("upstream body passed through: %s", w.Body)
+	}
+}

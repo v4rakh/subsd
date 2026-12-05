@@ -290,7 +290,7 @@ func New(client SubsonicClient, p PlayerController, cfg Config, staticFS fs.FS, 
 		artists:         cache.NewTTL[string, []subsonic.Artist](defaultDuration(cfg.LibraryCacheTTL, 5*time.Minute)),
 		artist:          cache.NewTTL[string, *subsonic.Artist](defaultDuration(cfg.LibraryCacheTTL, 5*time.Minute)),
 		album:           cache.NewTTL[string, *subsonic.Album](defaultDuration(cfg.LibraryCacheTTL, 5*time.Minute)),
-		coverArt:        cache.NewTTL[coverArtKey, coverArtEntry](defaultDuration(cfg.CoverArtCacheTTL, 24*time.Hour)),
+		coverArt:        cache.NewTTLMax[coverArtKey, coverArtEntry](defaultDuration(cfg.CoverArtCacheTTL, 24*time.Hour), maxCoverArtEntries),
 		playlists:       cache.NewTTL[string, []subsonic.Playlist](defaultDuration(cfg.LibraryCacheTTL, 5*time.Minute)),
 		playlist:        cache.NewTTL[string, *subsonic.Playlist](defaultDuration(cfg.LibraryCacheTTL, 5*time.Minute)),
 		songs:           cache.NewTTL[string, []subsonic.Song](defaultDuration(cfg.LibraryCacheTTL, 5*time.Minute)),
@@ -1051,13 +1051,16 @@ func (s *Server) handleSaveQueueAsPlaylist(w http.ResponseWriter, r *http.Reques
 
 // handleCoverArt proxies cover art from Navidrome, keeping credentials
 // server-side. Responses are cached in memory for coverArtCacheTTL.
+// The route is unauthenticated, so size is snapped to a few buckets, the body
+// is capped and only images are passed through.
 func (s *Server) handleCoverArt(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	size := 300
 	if n, err := strconv.Atoi(r.URL.Query().Get("size")); err == nil {
-		size = n
+		size = coverArtSize(n)
 	}
 
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	key := coverArtKey{id: id, size: size}
 	if cached, ok := s.coverArt.Get(key); ok {
 		w.Header().Set("Content-Type", cached.contentType)
@@ -1079,22 +1082,40 @@ func (s *Server) handleCoverArt(w http.ResponseWriter, r *http.Request) {
 	}
 	defer resp.Body.Close() //nolint:errcheck,gosec
 
-	data, err := io.ReadAll(resp.Body)
+	ct := resp.Header.Get("Content-Type")
+	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(ct, "image/") {
+		s.errorf(w, http.StatusBadGateway, "cover art: upstream status %d, type %q", resp.StatusCode, ct)
+		return
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxCoverArtBytes+1))
 	if err != nil {
 		s.errorf(w, http.StatusBadGateway, "cover art: read body: %v", err)
 		return
 	}
-
-	ct := resp.Header.Get("Content-Type")
-	// Only cache successful responses; don't persist 404s or upstream errors.
-	if resp.StatusCode == http.StatusOK {
-		s.coverArt.Set(key, coverArtEntry{data: data, contentType: ct})
+	if len(data) > maxCoverArtBytes {
+		s.errorf(w, http.StatusBadGateway, "cover art: larger than %d bytes", maxCoverArtBytes)
+		return
 	}
+	s.coverArt.Set(key, coverArtEntry{data: data, contentType: ct})
 
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Cache-Control", "public, max-age=86400")
-	w.WriteHeader(resp.StatusCode)
 	w.Write(data) //nolint:errcheck,gosec,gosec
+}
+
+const (
+	maxCoverArtBytes   = 5 << 20
+	maxCoverArtEntries = 2000
+)
+
+// coverArtSize snaps a requested size to a bucket so the cache key space stays small.
+func coverArtSize(n int) int {
+	for _, b := range []int{64, 150, 300, 600} {
+		if n <= b {
+			return b
+		}
+	}
+	return 1200
 }
 
 // ── Ratings ────────────────────────────────────────────────────────────────────
