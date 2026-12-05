@@ -528,22 +528,7 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 			return err
 		}
 
-		if ps, err := persistence.Load(dataDir); err == nil {
-			// Re-sign URLs: persisted ones may carry old or plaintext credentials.
-			for i := range ps.Queue {
-				ps.Queue[i].StreamURL = subClient.StreamURL(ps.Queue[i].ID)
-			}
-			pl.RestoreState(ps.Queue, ps.CurrentIdx, ps.Volume, ps.Shuffle, ps.Repeat, ps.Position, ps.ReplayGain)
-			if ps.AudioDevice != "" {
-				if err := pl.SetAudioDevice(ps.AudioDevice); err != nil {
-					log.Warn().Err(err).Str("device", ps.AudioDevice).Msg("failed to restore audio device")
-				}
-			}
-			if ps.PreferredSatellite != "" {
-				reg.SetPreferredSatellite(ps.PreferredSatellite)
-			}
-			log.Info().Int("tracks", len(ps.Queue)).Str("dir", dataDir).Msg("state restored")
-		}
+		restoreState(dataDir, subClient, pl, reg)
 
 		if mprisSvc := startMPRIS(cmd, pl); mprisSvc != nil {
 			defer mprisSvc.Close()
@@ -809,4 +794,26 @@ func resolveSecret(literal, filePath, name string) (string, error) {
 		return strings.TrimRight(string(raw), "\r\n"), nil
 	}
 	return literal, nil
+}
+
+// restoreState loads persisted player state, if any, into pl and reg.
+func restoreState(dataDir string, subClient *subsonic.Client, pl *player.Player, reg *satellite.Registry) {
+	ps, err := persistence.Load(dataDir)
+	if err != nil {
+		return
+	}
+	// Re-sign URLs: persisted ones may carry old or plaintext credentials.
+	for i := range ps.Queue {
+		ps.Queue[i].StreamURL = subClient.StreamURL(ps.Queue[i].ID)
+	}
+	pl.RestoreState(ps.Queue, ps.CurrentIdx, ps.Volume, ps.Shuffle, ps.Repeat, ps.Position, ps.ReplayGain)
+	if ps.AudioDevice != "" {
+		if err := pl.SetAudioDevice(ps.AudioDevice); err != nil {
+			log.Warn().Err(err).Str("device", ps.AudioDevice).Msg("failed to restore audio device")
+		}
+	}
+	if ps.PreferredSatellite != "" {
+		reg.SetPreferredSatellite(ps.PreferredSatellite)
+	}
+	log.Info().Int("tracks", len(ps.Queue)).Str("dir", dataDir).Msg("state restored")
 }
