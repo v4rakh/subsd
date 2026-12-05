@@ -1700,7 +1700,7 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if cookie, err := r.Cookie("subsd_token"); err == nil && cookie.Value == s.token {
+		if cookie, err := r.Cookie("subsd_token"); err == nil && subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(s.token)) == 1 {
 			next.ServeHTTP(w, r)
 			return
 		}

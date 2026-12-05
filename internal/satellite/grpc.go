@@ -2,6 +2,7 @@ package satellite
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"io"
@@ -111,7 +112,7 @@ func tokenStreamInterceptor(token string) grpc.StreamServerInterceptor {
 			return status.Error(codes.Unauthenticated, "missing metadata")
 		}
 		vals := md.Get(grpcTokenMetaKey)
-		if len(vals) == 0 || vals[0] != token {
+		if len(vals) == 0 || subtle.ConstantTimeCompare([]byte(vals[0]), []byte(token)) != 1 {
 			return status.Error(codes.Unauthenticated, "invalid or missing "+grpcTokenMetaKey)
 		}
 		return handler(srv, ss)
