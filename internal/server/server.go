@@ -343,6 +343,7 @@ func (s *Server) Handler() http.Handler {
 	r := chi.NewRouter()
 	r.Use(requestLogger)
 	r.Use(panicRecoverer)
+	r.Use(limitBody)
 	if s.corsOrigins != "" {
 		r.Use(corsMiddleware(s.corsOrigins))
 	}
@@ -1820,5 +1821,16 @@ func requestLogger(next http.Handler) http.Handler {
 				Msg("server: request")
 		}()
 		next.ServeHTTP(ww, r)
+	})
+}
+
+// maxBodyBytes caps request bodies; the largest legit one is a playlist's song ID list.
+const maxBodyBytes = 1 << 20
+
+// limitBody keeps a single huge request from exhausting memory.
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		next.ServeHTTP(w, r)
 	})
 }

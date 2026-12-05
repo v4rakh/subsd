@@ -1353,3 +1353,12 @@ func newRequest(method, target string, body io.Reader) *http.Request {
 	r.Host = "localhost"
 	return r
 }
+
+func TestRequestBodyLimit(t *testing.T) {
+	srv, _, _ := newTestServer(t)
+	big := `{"name":"x","songIds":["` + strings.Repeat("a", 2<<20) + `"]}`
+	w := doRequest(srv.Handler(), http.MethodPost, "/api/v1/playlist", big)
+	if w.Code == http.StatusOK {
+		t.Fatalf("oversized body accepted")
+	}
+}
