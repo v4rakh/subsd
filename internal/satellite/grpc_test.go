@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 	"varakh.de/subsd/internal/satellitepb"
 )
@@ -64,5 +66,26 @@ func TestConnect_HeartbeatTimeoutDropsStream(t *testing.T) {
 	}
 	if len(reg.List()) != 0 {
 		t.Errorf("satellite still registered: %+v", reg.List())
+	}
+}
+
+func TestConnect_RejectsTakenName(t *testing.T) {
+	reg := NewRegistry()
+	g := NewGRPCServer(reg, time.Minute, time.Minute, "", "", "")
+	connect(t, g, "kitchen")
+	deadline := time.Now().Add(2 * time.Second)
+	for len(reg.List()) == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("first satellite never registered")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+
+	intruder := connect(t, g, "kitchen")
+	if _, err := intruder.Recv(); status.Code(err) != codes.AlreadyExists {
+		t.Fatalf("got %v, want AlreadyExists", err)
+	}
+	if info := reg.List(); len(info) != 1 || !info[0].Active {
+		t.Errorf("first satellite lost its registration: %+v", info)
 	}
 }

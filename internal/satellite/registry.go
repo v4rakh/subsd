@@ -91,15 +91,29 @@ func (r *Registry) SetPreferredSatellite(name string) {
 	r.mu.Unlock()
 }
 
-// Register adds or replaces a satellite by name. If replacing, the old
-// satellite is closed. If no active satellite exists, the first registered
+// MaxSatellites caps how many satellites may be registered at once.
+const MaxSatellites = 32
+
+// Errors returned by [Registry.Register].
+var (
+	ErrNameTaken         = errors.New("satellite name already registered")
+	ErrTooManySatellites = errors.New("too many satellites registered")
+)
+
+// Register adds a satellite. A taken name is rejected rather than replaced,
+// so no peer can take over another satellite (including the local one) or
+// its active role. If no active satellite exists, the first registered
 // one becomes active. If a preferred satellite name is set and the registering
 // satellite matches it, it is auto-activated and onAutoActivate fires.
-func (r *Registry) Register(s Satellite) {
+func (r *Registry) Register(s Satellite) error {
 	r.mu.Lock()
-	if old, ok := r.satellites[s.Name()]; ok {
-		old.Close()
-		log.Info().Str("name", s.Name()).Msg("satellite: replaced existing registration")
+	if _, ok := r.satellites[s.Name()]; ok {
+		r.mu.Unlock()
+		return ErrNameTaken
+	}
+	if len(r.satellites) >= MaxSatellites {
+		r.mu.Unlock()
+		return ErrTooManySatellites
 	}
 
 	r.satellites[s.Name()] = s
@@ -143,6 +157,7 @@ func (r *Registry) Register(s Satellite) {
 	if autoActivated && autoActivateFn != nil {
 		autoActivateFn(s.Name())
 	}
+	return nil
 }
 
 // Unregister removes a satellite by name. If it was active, activeName becomes

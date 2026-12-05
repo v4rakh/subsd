@@ -524,7 +524,9 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 		reg = satellite.NewRegistry()
 		satName := satelliteName(cmd)
 		inProc := satellite.NewInProcess(satName, pl)
-		reg.Register(inProc)
+		if err := reg.Register(inProc); err != nil {
+			return err
+		}
 
 		if ps, err := persistence.Load(dataDir); err == nil {
 			// Re-sign URLs: persisted ones may carry old or plaintext credentials.

@@ -2,6 +2,7 @@ package satellite
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -157,7 +158,15 @@ func (g *GRPCServer) Connect(stream satellitepb.SatelliteService_ConnectServer) 
 
 	devices := pbToDevices(reg.Registration.GetDevices())
 	rs := newRemoteSatellite(name, devices, stream, g.heartbeatTimeout, g.heartbeatCheckInterval)
-	g.registry.Register(rs)
+	if err := g.registry.Register(rs); err != nil {
+		rs.Close()
+		log.Warn().Str("name", name).Err(err).Msg("satellite gRPC: registration rejected")
+		code := codes.AlreadyExists
+		if errors.Is(err, ErrTooManySatellites) {
+			code = codes.ResourceExhausted
+		}
+		return status.Error(code, err.Error())
+	}
 	defer g.registry.Unregister(name)
 
 	log.Info().Str("name", name).Msg("satellite gRPC: connected")
