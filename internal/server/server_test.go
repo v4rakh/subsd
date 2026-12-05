@@ -313,10 +313,10 @@ func newTestServerWithConfig(t *testing.T, cfg server.Config) (*server.Server, *
 func doRequest(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
 	var r *http.Request
 	if body != "" {
-		r = httptest.NewRequest(method, path, strings.NewReader(body))
+		r = newRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 	} else {
-		r = httptest.NewRequest(method, path, nil)
+		r = newRequest(method, path, nil)
 	}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -326,10 +326,10 @@ func doRequest(h http.Handler, method, path, body string) *httptest.ResponseReco
 func doRequestWithCookie(h http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
 	var r *http.Request
 	if body != "" {
-		r = httptest.NewRequest(method, path, strings.NewReader(body))
+		r = newRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 	} else {
-		r = httptest.NewRequest(method, path, nil)
+		r = newRequest(method, path, nil)
 	}
 	r.AddCookie(&http.Cookie{Name: "subsd_token", Value: token})
 	w := httptest.NewRecorder()
@@ -406,7 +406,7 @@ func TestAuth_MissingCookie_NonAPI_Redirects(t *testing.T) {
 func TestAuth_LoginPath_AlwaysAccessible(t *testing.T) {
 	srv, _, _ := newTestServerWithToken(t, "secret")
 	h := srv.Handler()
-	r := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader("token=secret"))
+	r := newRequest(http.MethodPost, "/login", strings.NewReader("token=secret"))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -418,7 +418,7 @@ func TestAuth_LoginPath_AlwaysAccessible(t *testing.T) {
 func TestLogin_CorrectToken(t *testing.T) {
 	srv, _, _ := newTestServerWithToken(t, "mytoken")
 	h := srv.Handler()
-	r := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader("token=mytoken"))
+	r := newRequest(http.MethodPost, "/login", strings.NewReader("token=mytoken"))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -439,7 +439,7 @@ func TestLogin_CorrectToken(t *testing.T) {
 func TestLogin_WrongToken(t *testing.T) {
 	srv, _, _ := newTestServerWithToken(t, "mytoken")
 	h := srv.Handler()
-	r := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader("token=bad"))
+	r := newRequest(http.MethodPost, "/login", strings.NewReader("token=bad"))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -1073,7 +1073,7 @@ func newCORSServer(t *testing.T, origins string) *server.Server {
 }
 
 func doRequestWithOrigin(h http.Handler, method, path, origin string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest(method, path, nil)
+	r := newRequest(method, path, nil)
 	r.Header.Set("Origin", origin)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -1113,7 +1113,7 @@ func TestCORS_UnmatchedOrigin_NoHeaders(t *testing.T) {
 
 func TestCORS_Preflight_Returns204WithHeaders(t *testing.T) {
 	srv := newCORSServer(t, "https://ui.example.com")
-	r := httptest.NewRequest(http.MethodOptions, "/config.json", nil)
+	r := newRequest(http.MethodOptions, "/config.json", nil)
 	r.Header.Set("Origin", "https://ui.example.com")
 	r.Header.Set("Access-Control-Request-Method", "GET")
 	w := httptest.NewRecorder()
@@ -1214,7 +1214,7 @@ func TestLogin_SameSiteNone_SetsSecureCookie(t *testing.T) {
 	fp := &fakePlayer{}
 	fss := &fakeSubsonic{}
 	srv := server.New(fss, fp, server.Config{Token: "tok", CookieSameSite: http.SameSiteNoneMode}, testFS, nil)
-	r := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader("token=tok"))
+	r := newRequest(http.MethodPost, "/login", strings.NewReader("token=tok"))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(w, r)
@@ -1237,7 +1237,7 @@ func TestLogin_SameSiteLax_NotSecure(t *testing.T) {
 	fp := &fakePlayer{}
 	fss := &fakeSubsonic{}
 	srv := server.New(fss, fp, server.Config{Token: "tok", CookieSameSite: http.SameSiteLaxMode}, testFS, nil)
-	r := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader("token=tok"))
+	r := newRequest(http.MethodPost, "/login", strings.NewReader("token=tok"))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(w, r)
@@ -1344,4 +1344,12 @@ func TestHandleCoverArt_RejectsNonImage(t *testing.T) {
 	if strings.Contains(w.Body.String(), "<script>") {
 		t.Errorf("upstream body passed through: %s", w.Body)
 	}
+}
+
+// newRequest targets localhost: browser protection rejects unknown domains
+// such as httptest's default example.com when no token is set.
+func newRequest(method, target string, body io.Reader) *http.Request {
+	r := httptest.NewRequest(method, target, body)
+	r.Host = "localhost"
+	return r
 }

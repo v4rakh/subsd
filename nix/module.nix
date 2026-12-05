@@ -327,7 +327,14 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       example = "https://ui.example.com";
-      description = "Comma-separated allowed CORS origins (SUBSD_CORS_ORIGINS); use * for any. Defaults to * when unset.";
+      description = "Comma-separated origins of other websites allowed to use the API (SUBSD_CORS_ORIGINS); * allows any and requires a token. None when unset.";
+    };
+
+    allowedHosts = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "subsd.home.example";
+      description = "Comma-separated domains subsd is reached at (SUBSD_ALLOWED_HOSTS); required for a domain when no token is set. IP addresses, localhost and names without a dot always work.";
     };
 
     cookieSameSite = lib.mkOption {
@@ -467,6 +474,7 @@ in
           SUBSD_CACHE_COVERART_TTL = cfg.cacheCoverartTtl;
         }
         // lib.optionalAttrs (cfg.corsOrigins != null) { SUBSD_CORS_ORIGINS = cfg.corsOrigins; }
+        // lib.optionalAttrs (cfg.allowedHosts != null) { SUBSD_ALLOWED_HOSTS = cfg.allowedHosts; }
         // lib.optionalAttrs (cfg.cookieSameSite != null) { SUBSD_COOKIE_SAMESITE = cfg.cookieSameSite; }
         // {
           SUBSD_GRPC_ADDR = "${cfg.grpcAddr.listen}:${toString cfg.grpcAddr.port}";

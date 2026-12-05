@@ -95,7 +95,8 @@ All flags can also be set via environment variables (shown in the tables below) 
 | `--tls-cert`                    | `SUBSD_TLS_CERT`                    | —       | Path to TLS certificate file (enables HTTPS when combined with `--tls-key`)                                             |
 | `--tls-key`                     | `SUBSD_TLS_KEY`                     | —       | Path to TLS private key file                                                                                            |
 | `--cookie-samesite`             | `SUBSD_COOKIE_SAMESITE`             | —       | SameSite policy for the session cookie (`strict`, `lax`, `none`)                                                        |
-| `--cors-origins`                | `SUBSD_CORS_ORIGINS`                | `*`     | Comma-separated allowed CORS origins; use `*` for any                                                                   |
+| `--cors-origins`                | `SUBSD_CORS_ORIGINS`                | —       | Comma-separated origins of other websites allowed to use the API (e.g. a separate `frontend` UI); `*` allows any and requires `--token` |
+| `--allowed-hosts`               | `SUBSD_ALLOWED_HOSTS`               | —       | Comma-separated domains subsd is reached at; required for a domain when `--token` is not set                            |
 | `--sh-csp-enabled`              | `SUBSD_SH_CSP_ENABLED`              | `false` | Emit `Content-Security-Policy` header for web interface responses.                                                      |
 | `--sh-csp-value`                | `SUBSD_SH_CSP_VALUE`                | —       | CSP directive string. Defaults to a strict single-origin SPA policy when not set.                                       |
 | `--sh-hsts-enabled`             | `SUBSD_SH_HSTS_ENABLED`             | `false` | Emit `Strict-Transport-Security` header for web interface responses. Enable only when the end-user connection is HTTPS. |
@@ -103,6 +104,9 @@ All flags can also be set via environment variables (shown in the tables below) 
 | `--sh-hsts-include-sub-domains` | `SUBSD_SH_HSTS_INCLUDE_SUB_DOMAINS` | `false` | Append `; includeSubDomains` to the HSTS header value.                                                                  |
 | `--sh-hsts-preload`             | `SUBSD_SH_HSTS_PRELOAD`             | `false` | Append `; preload` to the HSTS header value. Requires `--sh-hsts-include-sub-domains`.                                  |
 
+Without `--token`, websites you visit can't use your browser to control subsd: cross-site writes and WebSocket
+connections from unlisted origins are rejected, and only IP addresses, `localhost` and names without a dot (e.g.
+`http://subsd:8080`) are accepted as host. Add any domain you use to `--allowed-hosts`.
 
 #### Subsonic credentials
 

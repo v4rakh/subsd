@@ -198,6 +198,7 @@ type Config struct {
 	ReadTimeout          time.Duration // HTTP server read timeout
 	URL                  string        // returned in /config.json; used by frontend in UI-only mode
 	CORSOrigins          string        // comma-separated allowed origins; empty = CORS disabled
+	AllowedHosts         string        // comma-separated domains accepted without a token (DNS rebinding guard)
 	CookieSameSite       http.SameSite // SameSite policy for the session cookie; zero defaults to Strict
 	CacheRefreshInterval time.Duration // how often the background task re-warms the library cache; 0 disables periodic refresh
 	LibraryCacheTTL      time.Duration // TTL for artist/album/playlist entries; 0 uses default (5m)
@@ -223,6 +224,7 @@ type Server struct {
 	staticFS        fs.FS
 	url             string
 	corsOrigins     string
+	allowedHosts    []string
 	cookieSameSite  http.SameSite
 	lyricsEnabled   bool
 	lrclib          LRCLibClient // non-nil when LyricsLRCLibEnabled
@@ -246,10 +248,6 @@ type Server struct {
 	httpSrv *http.Server
 	clients map[*websocket.Conn]*wsClient
 	mu      sync.Mutex
-}
-
-var upgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool { return true },
 }
 
 // New creates a Server and registers player callbacks for state changes and
@@ -284,6 +282,7 @@ func New(client SubsonicClient, p PlayerController, cfg Config, staticFS fs.FS, 
 		staticFS:        staticFS,
 		url:             cfg.URL,
 		corsOrigins:     cfg.CORSOrigins,
+		allowedHosts:    splitList(cfg.AllowedHosts),
 		cookieSameSite:  cookieSameSite,
 		lyricsEnabled:   cfg.LyricsEnabled,
 		securityHeaders: cfg.SecurityHeaders,
@@ -447,6 +446,9 @@ func (s *Server) Handler() http.Handler {
 		r.Handle("/*", securityHeadersMiddleware(s.securityHeaders)(spaHandler(s.staticFS)))
 	}
 
+	if s.token == "" {
+		return browserProtection(r, s.allowedHosts, splitList(s.corsOrigins))
+	}
 	return r
 }
 
@@ -499,6 +501,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 // ── WebSocket ──────────────────────────────────────────────────────────────────
 
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
+	upgrader := websocket.Upgrader{CheckOrigin: s.checkWSOrigin}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Error().Err(err).Msg("server: ws upgrade failed")

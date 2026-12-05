@@ -48,6 +48,7 @@ const (
 	flagDataDir          = "data-dir"
 	flagURL              = "url"
 	flagCORSOrigins      = "cors-origins"
+	flagAllowedHosts     = "allowed-hosts"
 	flagCookieSameSite   = "cookie-samesite"
 
 	flagCacheRefreshInterval = "cache-refresh-interval"
@@ -104,6 +105,7 @@ const (
 	envDataDir          = "SUBSD_DATA_DIR"
 	envURL              = "SUBSD_URL"
 	envCORSOrigins      = "SUBSD_CORS_ORIGINS"
+	envAllowedHosts     = "SUBSD_ALLOWED_HOSTS"
 	envCookieSameSite   = "SUBSD_COOKIE_SAMESITE"
 
 	envCacheRefreshInterval = "SUBSD_CACHE_REFRESH_INTERVAL"
@@ -233,9 +235,13 @@ var serveFlags = slices.Concat(commonFlags, []cli.Flag{
 	},
 	&cli.StringFlag{
 		Name:    flagCORSOrigins,
-		Usage:   "Comma-separated allowed CORS origins (e.g. https://ui.example.com); use * for any",
-		Value:   "*",
+		Usage:   "Comma-separated origins of other websites allowed to use the API (e.g. https://ui.example.com); * allows any and requires --token",
 		Sources: cli.EnvVars(envCORSOrigins),
+	},
+	&cli.StringFlag{
+		Name:    flagAllowedHosts,
+		Usage:   "Comma-separated domains subsd is reached at; required for a domain (e.g. subsd.home.example) when --token is not set",
+		Sources: cli.EnvVars(envAllowedHosts),
 	},
 	&cli.StringFlag{
 		Name:    flagCookieSameSite,
@@ -435,6 +441,7 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 		ReadTimeout:          cmd.Duration(flagReadTimeout),
 		URL:                  cmd.String(flagURL),
 		CORSOrigins:          cmd.String(flagCORSOrigins),
+		AllowedHosts:         cmd.String(flagAllowedHosts),
 		CookieSameSite:       parseSameSite(cmd.String(flagCookieSameSite)),
 		CacheRefreshInterval: cmd.Duration(flagCacheRefreshInterval),
 		LibraryCacheTTL:      cmd.Duration(flagCacheLibraryTTL),
@@ -449,6 +456,9 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 			HstsIncludeSubDomains: cmd.Bool(flagShHstsIncludeSubDomain),
 			HstsPreload:           cmd.Bool(flagShHstsPreload),
 		},
+	}
+	if err := cfg.Validate(); err != nil {
+		return err
 	}
 
 	var (
