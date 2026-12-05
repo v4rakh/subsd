@@ -2,9 +2,12 @@ package subsonic_test
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -261,6 +264,25 @@ func TestStreamURL(t *testing.T) {
 	}
 	if !strings.Contains(u, "u=user") {
 		t.Errorf("missing u param: %s", u)
+	}
+}
+
+func TestAuthParams_SaltedToken(t *testing.T) {
+	c := subsonic.NewClient("http://x", "user", "pass", "test")
+	parsed, err := url.Parse(c.StreamURL("song123"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := parsed.Query()
+	if q.Has("p") {
+		t.Errorf("password sent in URL: %s", parsed)
+	}
+	sum := md5.Sum([]byte("pass" + q.Get("s")))
+	if q.Get("s") == "" || q.Get("t") != hex.EncodeToString(sum[:]) {
+		t.Errorf("bad token/salt: t=%q s=%q", q.Get("t"), q.Get("s"))
+	}
+	if other, _ := url.Parse(c.StreamURL("song123")); other.Query().Get("s") == q.Get("s") {
+		t.Error("salt reused across URLs")
 	}
 }
 

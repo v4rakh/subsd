@@ -4,6 +4,9 @@ package subsonic
 
 import (
 	"context"
+	"crypto/md5" //nolint:gosec // Subsonic token auth mandates MD5
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -353,10 +356,14 @@ func (c *Client) DeletePlaylist(ctx context.Context, id string) error {
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
+// authParams uses salted token auth so the password never appears in URLs.
 func (c *Client) authParams() url.Values {
+	salt := rand.Text()
+	sum := md5.Sum([]byte(c.password + salt)) //nolint:gosec // mandated by the Subsonic API
 	return url.Values{
 		"u": {c.username},
-		"p": {c.password},
+		"t": {hex.EncodeToString(sum[:])},
+		"s": {salt},
 		"v": {apiVersion},
 		"c": {c.clientName},
 		"f": {"json"},
