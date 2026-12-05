@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"varakh.de/subsd/internal/mpv"
 )
@@ -57,10 +57,17 @@ type MPVBackend struct {
 // MPVBackend. Goroutines are started after setEventListener is called (via the
 // wireable interface in player.New). No goroutines run until then.
 func NewMPVBackend(gapless GaplessAudio) (*MPVBackend, error) {
-	socketPath := fmt.Sprintf("%s/subsd-mpv-%s.sock", os.TempDir(), uuid.New())
+	// A private dir keeps other local users from pre-creating or reaching the
+	// socket, which carries credential-bearing stream URLs.
+	dir, err := os.MkdirTemp("", "subsd-mpv-")
+	if err != nil {
+		return nil, fmt.Errorf("player: create mpv socket dir: %w", err)
+	}
+	socketPath := filepath.Join(dir, "mpv.sock")
 
 	cmd, err := launchMPV(context.Background(), socketPath, gapless)
 	if err != nil {
+		os.RemoveAll(dir) //nolint:errcheck,gosec
 		return nil, err
 	}
 
@@ -69,6 +76,7 @@ func NewMPVBackend(gapless GaplessAudio) (*MPVBackend, error) {
 		if kerr := cmd.Process.Kill(); kerr != nil {
 			log.Warn().Err(kerr).Msg("player: kill mpv after failed open")
 		}
+		os.RemoveAll(dir) //nolint:errcheck,gosec
 		return nil, err
 	}
 
@@ -182,7 +190,7 @@ func (b *MPVBackend) Close() {
 			log.Warn().Err(err).Msg("player: kill mpv on close")
 		}
 	}
-	if err := os.Remove(b.socketPath); err != nil && !os.IsNotExist(err) {
+	if err := os.RemoveAll(filepath.Dir(b.socketPath)); err != nil {
 		log.Warn().Err(err).Msg("player: remove socket on close")
 	}
 }
