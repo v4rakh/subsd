@@ -229,6 +229,7 @@ type Server struct {
 	lyricsEnabled   bool
 	lrclib          LRCLibClient // non-nil when LyricsLRCLibEnabled
 	securityHeaders SecurityHeadersConfig
+	loginLimit      loginLimiter
 
 	artists   cache.Cache[string, []subsonic.Artist]
 	artist    cache.Cache[string, *subsonic.Artist]
@@ -1717,6 +1718,11 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 
 func (s *Server) handleLoginPost(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1024)
+	if !s.loginLimit.allow() {
+		log.Warn().Str("remote", r.RemoteAddr).Msg("server: too many failed logins")
+		s.errorf(w, http.StatusTooManyRequests, "too many failed logins, try again later")
+		return
+	}
 	if subtle.ConstantTimeCompare([]byte(r.FormValue("token")), []byte(s.token)) == 1 {
 		http.SetCookie(w, &http.Cookie{ //nolint:gosec
 			Name:     "subsd_token",
@@ -1729,6 +1735,7 @@ func (s *Server) handleLoginPost(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
+	s.loginLimit.fail()
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
 	w.Write([]byte(`{"error":"wrong token"}`)) //nolint:errcheck,gosec

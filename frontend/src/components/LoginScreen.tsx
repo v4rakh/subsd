@@ -22,7 +22,7 @@ export function LoginScreen({ onSuccess }: Props) {
 			if (r.ok) {
 				onSuccess();
 			} else {
-				setError(t('login.wrongToken'));
+				setError(t(r.status === 429 ? 'login.tooManyAttempts' : 'login.wrongToken'));
 			}
 		} finally {
 			setLoading(false);

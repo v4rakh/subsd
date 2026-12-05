@@ -17,6 +17,7 @@
   "login": {
     "placeholder": "Token",
     "submit": "unlock",
+    "tooManyAttempts": "Too many failed attempts. Try again in a minute.",
     "wrongToken": "Wrong token."
   },
   "lyrics": {

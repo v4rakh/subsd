@@ -1362,3 +1362,26 @@ func TestRequestBodyLimit(t *testing.T) {
 		t.Fatalf("oversized body accepted")
 	}
 }
+
+func TestLogin_ThrottlesFailures(t *testing.T) {
+	srv, _, _ := newTestServerWithToken(t, "mytoken")
+	h := srv.Handler()
+	login := func(token string) int {
+		r := newRequest(http.MethodPost, "/login", strings.NewReader("token="+token))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	for range 10 {
+		if code := login("bad"); code != http.StatusUnauthorized {
+			t.Fatalf("got %d, want 401", code)
+		}
+	}
+	if code := login("bad"); code != http.StatusTooManyRequests {
+		t.Fatalf("got %d, want 429 after burst", code)
+	}
+	if code := login("mytoken"); code != http.StatusTooManyRequests {
+		t.Fatalf("got %d, want 429 even for the right token", code)
+	}
+}
