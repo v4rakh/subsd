@@ -1,6 +1,7 @@
 package satellite
 
 import (
+	"net/url"
 	"sync"
 
 	"github.com/rs/zerolog/log"
@@ -56,6 +57,12 @@ func (h *RemoteHandler) HandleCommand(cmd Command) {
 	log.Debug().Int("type", int(cmd.Type)).Msg("satellite/remote: command received")
 	switch cmd.Type {
 	case CmdPlay:
+		// mpv also loads local files, edl:// and playlists; a spoofed daemon
+		// (no TLS) must not reach those.
+		if u, err := url.Parse(cmd.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+			log.Warn().Str("id", cmd.ID).Msg("satellite/remote: refusing non-HTTP stream URL")
+			return
+		}
 		// Load the URL into a single-track queue and play from the given
 		// position. SetQueueFrom uses the pendingSeek mechanism so the seek
 		// is applied reliably after mpv finishes loading the file.
@@ -95,7 +102,7 @@ func (h *RemoteHandler) HandleCommand(cmd Command) {
 func (h *RemoteHandler) StateSnapshot() PlaybackState {
 	s := h.player.GetState()
 	h.mu.RLock()
-	url := h.currentURL
+	curURL := h.currentURL
 	h.mu.RUnlock()
 
 	var status PlaybackStatus
@@ -111,7 +118,7 @@ func (h *RemoteHandler) StateSnapshot() PlaybackState {
 		Status:      status,
 		Position:    s.Position,
 		Duration:    s.Duration,
-		CurrentURL:  url,
+		CurrentURL:  curURL,
 		Volume:      s.Volume,
 		AudioDevice: h.player.GetAudioDevice(),
 	}
