@@ -271,6 +271,8 @@ func (r *Registry) SetActiveDevice(satName, device string) error {
 	// The satellite checks too; this gives callers an error instead of a
 	// silent no-op. An empty list means none reported yet, so defer to it.
 	if devs := s.Devices(); len(devs) > 0 && !slices.ContainsFunc(devs, func(d AudioDevice) bool { return d.ID == device }) {
+		// The list may predate a newly attached device; refresh so a retry works.
+		s.RequestDevices()
 		return fmt.Errorf("%w: %q", ErrUnknownDevice, device)
 	}
 	return s.Send(Command{Type: CmdSetAudioDevice, Device: device})
