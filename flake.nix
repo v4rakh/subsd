@@ -22,7 +22,7 @@
       perSystem =
         { pkgs, config, ... }:
         let
-          version = "0.5.2";
+          version = "0.6.0";
           frontend = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "subsd-ui";
             inherit version;
