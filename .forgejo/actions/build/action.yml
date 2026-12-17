@@ -1,7 +1,0 @@
-runs:
-  using: "composite"
-  steps:
-    - name: Build, Checkstyle
-      shell: bash
-      run: |
-        nix develop --command bash -c "make clean dependencies build-all checkstyle"

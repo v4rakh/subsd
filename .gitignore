@@ -1,39 +1,47 @@
-# Binary output
+### dotenv ###
+.env
+.env.*
+!.env.example
+
+### Go ###
 bin/
-
-# Embedded frontend build output
-web/dist/
-!web/dist/placeholder
-
-# Go test/build artefacts
+coverage/
 *.test
 *.out
 *.prof
+go.work
 vendor/
 
-# Editor
+### Nix ###
+result
+result/
+result/**
+
+### Release ###
+CHANGELOG.md
+
+### Web ###
+web/dist/
+!web/dist/placeholder
+
+### GoLand/Intellij ###
 .idea/
+*.iml
+.run/
+coverage.out
+.run
+*.iws
+out/
+
+### Editor ###
 .vscode/
 *.swp
 *.swo
 *~
 
-# OS
+### OS ###
 .DS_Store
 Thumbs.db
-
-# Env / secrets
-.env
-.env.*
-!.env.example
-
-# Nix
-result
-result/
-result/**
-
-# Changelogs
-CHANGELOG.md
 
 ### AI ###
 .claude/*local*

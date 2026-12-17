@@ -11,17 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4.4.0
         name: Checkout
-      - uses: ./.forgejo/actions/build
-        name: Build
-      - uses: ./.forgejo/actions/scan
-        name: Scan
-        with:
-          version: ${{ inputs.version }}
-          registryFQDN: git.myservermanager.com
-          registryUser: ${{ secrets.FORGE_USER }}
-          registryPass: ${{ secrets.FORGE_TOKEN }}
+      - uses: ./.forgejo/actions/native-build
+        name: Native - build
+      - uses: ./.forgejo/actions/native-scan
+        name: Native - scan
       - uses: ./.forgejo/actions/release
-        name: Release
+        name: Forgejo release
         with:
           version: ${{ inputs.version }}
           token: ${{ secrets.FORGE_TOKEN }}

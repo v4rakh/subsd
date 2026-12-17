@@ -1,7 +1,7 @@
 runs:
   using: "composite"
   steps:
-    - name: Security scan
+    - name: Native - security scan
       shell: bash
       run: |
         nix develop --command bash -c "make scan"

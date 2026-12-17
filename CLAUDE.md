@@ -12,24 +12,23 @@ make clean dependencies build
 ### Development (hot-reload)
 ```shell
 # Terminal 1 — backend (serves API on :8080, proxied by Vite)
-go run ./cmd/subsd/main.go --subsonic-host <url> --subsonic-user <user> --subsonic-pass <pass>
+SUBSD_SUBSONIC_HOST=<url> SUBSD_SUBSONIC_USER=<user> SUBSD_SUBSONIC_PASS=<pass> make dev-server
 
 # Terminal 2 — frontend dev server
-cd frontend && pnpm start
+make dev-web
 ```
 
 ### Build targets
 ```shell
-make build-server          # Go binary → bin/subsd
-make build-frontend        # React → web/dist/ (embedded into binary)
+make build                 # web UI + Go binary → bin/subsd-<os>-<arch>
+make build-web             # React → web/dist/ (embedded into binary)
 make dependencies          # go mod download + pnpm install --frozen-lockfile
 ```
 
 ### Tests
 ```shell
-make test                  # both suites
-make test-server           # go test -cover -race -shuffle on -v ./...
-make test-frontend         # pnpm run test:coverage (vitest)
+make test                  # go test -race -shuffle on -v ./... + vitest run
+make test-coverage         # both suites with coverage, Go report in coverage/
 
 # single Go test
 go test -run TestFoo ./internal/server/
@@ -39,8 +38,8 @@ go test -run TestFoo ./internal/server/
 ```shell
 make checkstyle            # golangci-lint + eslint + stylelint + i18n check
 make checkstyle-fix        # auto-fix all of the above + prettier + i18n-sync
-make checkstyle-server     # golangci-lint run (requires web/dist/ to exist — run build-frontend first after clean)
-make checkstyle-frontend   # pnpm run checkstyle
+make checkstyle-server     # golangci-lint run (builds web/dist/ first, the binary embeds it)
+make checkstyle-web        # pnpm run checkstyle
 ```
 
 ### Proto regeneration

@@ -5,11 +5,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4.4.0
         name: Checkout
-      - uses: ./.forgejo/actions/build
-        name: Build
-      - uses: ./.forgejo/actions/scan
-        name: Scan
-      - uses: ./.forgejo/actions/security
-        name: Security
-      - uses: ./.forgejo/actions/test
-        name: Test
+      - uses: ./.forgejo/actions/native-build
+        name: Native - build
+      - uses: ./.forgejo/actions/native-scan
+        name: Native - scan
+      - uses: ./.forgejo/actions/native-security
+        name: Native - security
+      - uses: ./.forgejo/actions/native-test
+        name: Native - test

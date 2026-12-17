@@ -225,8 +225,8 @@ Quick start is to a terminal and run:
 
 ```shell
 make clean dependencies
-go run ./cmd/subsd/main.go [options]
-cd frontend && pnpm start
+make dev-server
+make dev-web
 ```
 
 ### Git workflow
@@ -264,8 +264,8 @@ Major updates undergo manual review.
     - Adjust and align versions
         - `flake.nix`: `version`
         - `frontend/package.json`: `version`
-        - `cmd/main.go`: `Version`
-    - Make sure `make clean dependencies build-all checkstyle` is fine
+        - `cmd/subsd/main.go`: `version`
+    - Make sure `make clean dependencies checkstyle build-all` is fine
     - Make sure `nix build` is fine (you need `nix` for it, update checksums in `flake.nix` if it fails)
       ```shell
       nix build .#packages.x86_64-linux.default -L
@@ -279,12 +279,6 @@ Major updates undergo manual review.
     - Adjust and align versions to the next semantic _patch_ version
     - `flake.nix`: `version`
     - `frontend/package.json`: `version`
-    - `cmd/main.go`: `Version`
+    - `cmd/subsd/main.go`: `version`
     - Use `release/` as branch prefix and `release: prepare next cycle...` as commit message
 6. Merge to trunk
-
-### Dependency updates
-
-Dependency updates are handled by Renovate using the `renovate.json5` file. The base branch is `main`.
-
-Major updates undergo manual review.
