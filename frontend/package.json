@@ -30,7 +30,7 @@
 		"clean": "npx --quiet rimraf ../web/dist && npx --quiet rimraf ci/*.xml && npx --quiet rimraf node_modules"
 	},
 	"dependencies": {
-		"@base-ui/react": "1.9.0",
+		"@base-ui/react": "1.10.0",
 		"@dnd-kit/core": "6.3.1",
 		"@dnd-kit/sortable": "10.0.0",
 		"@dnd-kit/utilities": "3.2.2",
@@ -39,14 +39,14 @@
 		"@tailwindcss/vite": "4.3.5",
 		"clsx": "2.1.1",
 		"i18next": "27.2.15",
-		"lucide-react": "1.91.0",
+		"lucide-react": "1.94.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"react-i18next": "18.0.4",
 		"sonner": "2.0.8",
 		"tailwind-merge": "3.7.3",
 		"tailwindcss": "4.3.5",
-		"tw-animate-css": "1.4.0"
+		"tw-animate-css": "1.5.0"
 	},
 	"devDependencies": {
 		"@eslint/compat": "2.1.1",
