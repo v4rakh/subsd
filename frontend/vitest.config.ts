@@ -7,6 +7,8 @@ export default mergeConfig(
 		test: {
 			environment: 'jsdom',
 			globals: true,
+			// without the github-actions reporter, which writes a job summary in Forgejo
+			reporters: ['default'],
 			setupFiles: []
 		}
 	})
