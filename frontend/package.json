@@ -38,11 +38,11 @@
 		"@fontsource/syne": "5.3.1",
 		"@tailwindcss/vite": "4.3.5",
 		"clsx": "2.1.1",
-		"i18next": "27.2.12",
+		"i18next": "27.2.15",
 		"lucide-react": "1.91.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"react-i18next": "18.0.3",
+		"react-i18next": "18.0.4",
 		"sonner": "2.0.8",
 		"tailwind-merge": "3.7.3",
 		"tailwindcss": "4.3.5",
@@ -82,7 +82,7 @@
 		"stylelint-order": "9.0.0",
 		"stylelint-prettier": "5.1.0",
 		"typescript": "6.0.3",
-		"vite": "8.4.3",
+		"vite": "8.4.4",
 		"vitest": "5.1.2"
 	}
 }
