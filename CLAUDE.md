@@ -98,5 +98,5 @@ subsd is a music player daemon for Subsonic-compatible servers (Navidrome, etc.)
 ### Satellite disconnect behavior
 When the active satellite disconnects, `activeName` is cleared (no auto-fallback to local). `Registry.OnActiveDisconnect` fires synchronously so `SyncBackend` runs before `Unregister` returns. The frontend receives a `satellite_disconnected` WS event and shows a toast; prev/play/next are disabled until a new active satellite is set.
 
-### Release checklist
-Bump version in three places: `flake.nix`, `frontend/package.json`, `cmd/subsd/main.go` (`const version`).
+### Releases
+Releases are automatic, from the version in the files `.versync.yaml` lists. CI fails unless that version matches the commits since the last tag, so a `feat` needs `versync bump minor` and a breaking change `versync bump major` in the same MR. See the README.

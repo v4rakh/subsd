@@ -258,27 +258,19 @@ Major updates undergo manual review.
 
 ### Releases
 
-> Use the `v` prefix in the Forge. Don't use it for internal version code references!
+The version in the files `.versync.yaml` lists is always the version of the next release. On every push, the
+[version guard](https://git.myservermanager.com/msm/forgejo-actions-version-guard) requires it to be the next patch
+after the last tag, unless the commits since then call for more: a `feat` needs the next minor version, a breaking
+change the next major version. An MR that adds the first `feat` or breaking change since the last release raises the
+version itself with `versync bump minor` or `versync bump major` in `nix develop`.
 
-1. Prepare a new MR to trunk with the following changes
-    - Adjust and align versions
-        - `flake.nix`: `version`
-        - `frontend/package.json`: `version`
-        - `cmd/subsd/main.go`: `version`
-    - Make sure `make clean dependencies checkstyle build-all` is fine
-    - Make sure `nix build` is fine (you need `nix` for it, update checksums in `flake.nix` if it fails)
-      ```shell
-      nix build .#packages.x86_64-linux.default -L
-      nix build .#packages.aarch64-linux.default -L
-      ```
-    - Use `release/` as branch prefix and `release: prepare XYZ` as commit message
-2. Merge to trunk
-3. Trigger the release job the semantic version which is inside the main trunk (use `v` prefix!)
-4. Generate changelog and attach it to the release (use `git-cliff`)
-5. Pull changes from trunk, prepare a new MR to trunk to prepare next version
-    - Adjust and align versions to the next semantic _patch_ version
-    - `flake.nix`: `version`
-    - `frontend/package.json`: `version`
-    - `cmd/subsd/main.go`: `version`
-    - Use `release/` as branch prefix and `release: prepare next cycle...` as commit message
-6. Merge to trunk
+The `release.yaml` workflow releases `main` through
+[auto-release](https://git.myservermanager.com/msm/forgejo-actions-auto-release):
+
+- every Monday at 04:00 UTC, if the pipeline passed on the latest commit of `main`, never a major version
+- when run by hand on `main`, majors included. It does not check the pipeline, so start it only on a green `main`
+
+It releases only if there are commits since the last tag that would appear in the changelog. It tags the current commit
+with the version from the files, raises them to the next patch in a `release: prepare next cycle` commit and pushes
+both. The same run then publishes the tag: the binaries and a Forgejo release with the changelog from `git-cliff`.
+Pushing a tag publishes nothing. Tags carry a `v` prefix, the files do not.
