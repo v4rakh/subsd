@@ -1,0 +1,8 @@
+type: semver
+files:
+  - path: flake.nix
+    pattern: '^\s*version = "([^"]+)";$'
+  - path: frontend/package.json
+    pattern: '^\s*"version": "([^"]+)",$'
+  - path: cmd/subsd/main.go
+    pattern: '^const version = "([^"]+)"$'
