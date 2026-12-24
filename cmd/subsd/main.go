@@ -26,7 +26,7 @@ import (
 	"varakh.de/subsd/web"
 )
 
-const version = "0.6.1"
+const version = "0.6.2"
 
 // ── Flag names ────────────────────────────────────────────────────────────────
 

@@ -31,7 +31,7 @@
           ...
         }:
         let
-          version = "0.6.1";
+          version = "0.6.2";
           frontend = pkgs.stdenv.mkDerivation (finalAttrs: {
             pname = "subsd-ui";
             inherit version;
