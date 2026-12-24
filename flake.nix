@@ -76,7 +76,7 @@
             src = ./.;
             go = pkgs.go_1_26;
             doCheck = false;
-            vendorHash = "sha256-iYykUigJrV6ql1Kr81sEfoWZduQtroHR3EMkQg2iOKg=";
+            vendorHash = "sha256-PQ5wOJvyURxlJYO7f+7gxD8I+zHmhuxuIJofmo2HJO8=";
             ldflags = [
               "-s"
               "-w"
